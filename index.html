@@ -74,11 +74,11 @@ button:hover{background:#f1f8ea}
     <div><label>Jam Pengajuan</label><input type="time" id="jam"></div>
     <div><label>Nama Pemohon</label><input id="nama" placeholder="Nama"></div>
     <div><label>Bagian/Divisi</label><select id="div"><option value="">Pilih...</option></select>
-      <input id="divlain" placeholder="Ketik nama bagian/divisi" style="display:none;margin-top:8px"></div>
+      </div>
     <div><label>Tanggal Barang Dibutuhkan</label><input type="date" id="tbutuh">
       <div class="hint">Dipakai untuk menentukan prioritas pembelian.</div></div>
     <div class="full"><label>Alasan / catatan prioritas (opsional)</label>
-      <input id="alasan" placeholder="Contoh: stok habis, mesin berhenti, untuk perawatan terjadwal"></div>
+      <input id="alasan" list="da" placeholder="Contoh: stok habis, mesin berhenti, untuk perawatan terjadwal"></div>
   </div>
 </div>
 
@@ -95,6 +95,9 @@ button:hover{background:#f1f8ea}
 </div>
 
 <datalist id="dl"></datalist>
+<datalist id="ds"></datalist>
+<datalist id="du"></datalist>
+<datalist id="da"></datalist>
 <datalist id="dj"><option value="APD"><option value="ATK"><option value="Alat Bantu"><option value="Alat Kerja"><option value="Alat Tulis"><option value="Bahan Kimia"><option value="Baut dan Mur"><option value="Bearing"><option value="Belt"><option value="Dempul"><option value="Elektrikal"><option value="Gas"><option value="Jasa Perawatan"><option value="Kebersihan"><option value="Klem / Fitting"><option value="Lem"><option value="Mekanik"><option value="Packing"><option value="Paku"><option value="Pelumas / Oli"><option value="Pendingin"><option value="Pipa"><option value="Seal"><option value="Selang"><option value="Thinner / Cat"></datalist>
 
 <datalist id="dk"><option value="u/ Produksi"><option value="u/ Packing"><option value="u/ Maintenance"><option value="u/ KD"><option value="u/ IK"><option value="u/ Kantor"><option value="u/ Kantor Atas"><option value="u/ Pengasahan"><option value="u/ Mesin Moulding"><option value="u/ Mesin GF"><option value="u/ Mesin FJ Ishita"><option value="u/ Mesin FJ lida"><option value="u/ Forklift FD 35/03"><option value="u/ Forklift FD 35/04"><option value="u/ Pick Up"><option value="u/ Perawatan"><option value="u/ Blower Produksi"><option value="u/ Gudang"><option value="u/ Mess"><option value="u/ Umum"></datalist>
@@ -104,7 +107,17 @@ button:hover{background:#f1f8ea}
 // URL Web App Google Apps Script (berakhiran /exec)
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzhnUUG3oKJuM8JXi36RMEmugYdyVG7_EzuxXQJauIbeWmCbbUu3jVFk0Hj3yfSthaO/exec";
 // Daftar bagian/divisi (dropdown). Sesuaikan dengan nama resmi di perusahaan.
-const DIVISI = ["Produksi","Gudang","Maintenance","Packing","Pengasahan","Kantor","Umum","Lainnya"];
+const DIVISI = [
+  "Div. Industri dan Pemasaran",
+  "Divisi Produksi",
+  "Divisi Bin Hutan",
+  "Divisi Keuangan",
+  "Divisi Sinergi Bisnis",
+  "Divisi Perencanaan",
+  "Sekretaris Perusahaan",
+  "SPI",
+  "Divisi SDM dan Umum"
+];
 const SATUAN = ["Pcs","Roll","Unit","Set","Mtr","Ltr","Kg","Dus","Krds","Box","Pack","Pak","Paket","Btl","Botol","Kaleng","Galon","Sak","Lusin","Bungkus","Batang"];
 // Katalog: nama barang -> satuan & keterangan bawaan. Tambah baris sendiri.
 const KATALOG = {
@@ -163,8 +176,35 @@ const KATALOG = {
 };
 // =========================
 const $=id=>document.getElementById(id);
+const LIST_IDS = {nama:"dl", jenis:"dj", spek:"ds", satuan:"du", ket:"dk", alasan:"da"};
+const opsiLokal = {nama:new Set(), jenis:new Set(), spek:new Set(), satuan:new Set(), ket:new Set(), alasan:new Set()};
+function tambahOpsi(kategori, nilai) {
+  const v = String(nilai || "").trim();
+  const id = LIST_IDS[kategori];
+  if (!v || !id || opsiLokal[kategori].has(v.toLowerCase())) return;
+  opsiLokal[kategori].add(v.toLowerCase());
+  const opt = document.createElement("option");
+  opt.value = v;
+  $(id).appendChild(opt);
+}
+function muatOpsi() {
+  const cb = "terimaOpsiForm";
+  window[cb] = data => {
+    Object.keys(LIST_IDS).forEach(k => (data[k] || []).forEach(v => tambahOpsi(k, v)));
+    delete window[cb];
+  };
+  const sc = document.createElement("script");
+  sc.src = SCRIPT_URL + "?action=options&callback=" + cb;
+  sc.onerror = () => { delete window[cb]; };
+  document.head.appendChild(sc);
+}
 DIVISI.forEach(d=>$("div").add(new Option(d,d)));
-$("div").addEventListener("change",()=>{const l=$("div").value==="Lainnya";$("divlain").style.display=l?"block":"none";if(l)$("divlain").focus();});
+muatOpsi();
+pasangPencatatOpsi($("alasan"), "alasan");
+function pasangPencatatOpsi(el, kategori) {
+  if (!el) return;
+  el.addEventListener("change", () => tambahOpsi(kategori, el.value));
+}
 $("dl").innerHTML=Object.keys(KATALOG).map(n=>`<option value="${n.replace(/"/g,"&quot;")}">`).join("");
 const now=new Date(),p=n=>String(n).padStart(2,"0");
 const hariIni=`${now.getFullYear()}-${p(now.getMonth()+1)}-${p(now.getDate())}`;
@@ -190,9 +230,9 @@ function addRow(){
   <div class="ig">
     <div class="c6"><label>Nama Barang</label><input class="n" list="dl" placeholder="Ketik / pilih barang"></div>
     <div class="c6"><label>Jenis Part / Barang</label><input class="jn" list="dj" placeholder="mis. Bearing, Seal, Belt"></div>
-    <div class="c12"><label>Ukuran / Spesifikasi</label><input class="sp" placeholder="mis. 6205 ZZ, 25 x 52 mm, merk SKF / panjang 2 inch / 20 liter"></div>
+    <div class="c12"><label>Ukuran / Spesifikasi</label><input class="sp" list="ds" placeholder="mis. 6205 ZZ, 25 x 52 mm, merk SKF / panjang 2 inch / 20 liter"></div>
     <div class="c3"><label>Jumlah</label><input class="j" type="number" min="1" value="1"></div>
-    <div class="c3"><label>Satuan</label><select class="s">${SATUAN.map(s=>`<option>${s}</option>`).join("")}</select></div>
+    <div class="c3"><label>Satuan</label><input class="s" list="du" value="Pcs" placeholder="mis. Pcs, Unit, Kg"></div>
     <div class="c3"><label>Harga Satuan (Rp)</label><input class="h" type="number" min="0" step="any" inputmode="decimal" placeholder="isi bila sudah diketahui"></div>
     <div class="c3"><label>Total (Rp)</label><input class="tt" readonly tabindex="-1"></div>
     <div class="c12"><label>Keterangan (peruntukan)</label><input class="k" list="dk" placeholder="u/ ..."></div>
@@ -206,6 +246,10 @@ function addRow(){
     }
   });
   r.addEventListener("input",hitung);
+  [[".n","nama"],[".jn","jenis"],[".sp","spek"],[".s","satuan"],[".k","ket"]].forEach(([sel,kat])=>{
+    const el=r.querySelector(sel);
+    el.addEventListener("change",()=>tambahOpsi(kat,el.value));
+  });
   $("items").appendChild(r);nomori();hitung();
 }
 addRow();
@@ -221,8 +265,8 @@ async function kirim(){
     harga:r.querySelector(".h").value,
     ket:r.querySelector(".k").value.trim()
   })).filter(i=>i.nama);
-  const divisi=$("div").value==="Lainnya"?$("divlain").value.trim():$("div").value;
-  if(!$("nama").value.trim()||!divisi){msg.textContent=$("div").value==="Lainnya"?"Ketik nama bagian/divisi Anda.":"Isi nama pemohon dan bagian/divisi.";return;}
+  const divisi=$("div").value;
+  if(!$("nama").value.trim()||!divisi){msg.textContent="Isi nama pemohon dan pilih Bagian/Divisi.";return;}
   if(!$("tbutuh").value){msg.textContent="Isi tanggal barang dibutuhkan.";return;}
   if($("tbutuh").value<$("tgl").value){msg.textContent="Tanggal dibutuhkan tidak boleh sebelum tanggal pengajuan.";return;}
   if(!items.length){msg.textContent="Isi minimal satu barang.";return;}
