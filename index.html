@@ -178,6 +178,7 @@ const KATALOG = {
 const $=id=>document.getElementById(id);
 const LIST_IDS = {nama:"dl", jenis:"dj", spek:"ds", satuan:"du", ket:"dk", alasan:"da"};
 const opsiLokal = {nama:new Set(), jenis:new Set(), spek:new Set(), satuan:new Set(), ket:new Set(), alasan:new Set()};
+const daftarSatuan = new Set(SATUAN);
 function tambahOpsi(kategori, nilai) {
   const v = String(nilai || "").trim();
   const id = LIST_IDS[kategori];
@@ -185,7 +186,15 @@ function tambahOpsi(kategori, nilai) {
   opsiLokal[kategori].add(v.toLowerCase());
   const opt = document.createElement("option");
   opt.value = v;
-  $(id).appendChild(opt);
+  if (kategori === "satuan") {
+    daftarSatuan.add(v);
+    document.querySelectorAll("select.s").forEach(sel => {
+      const copy = opt.cloneNode(true);
+      sel.insertBefore(copy, sel.querySelector('option[value="__baru__"]'));
+    });
+  } else {
+    $(id).appendChild(opt);
+  }
 }
 function muatOpsi() {
   const cb = "terimaOpsiForm";
@@ -199,6 +208,7 @@ function muatOpsi() {
   document.head.appendChild(sc);
 }
 DIVISI.forEach(d=>$("div").add(new Option(d,d)));
+SATUAN.forEach(v => tambahOpsi("satuan", v));
 muatOpsi();
 pasangPencatatOpsi($("alasan"), "alasan");
 function pasangPencatatOpsi(el, kategori) {
@@ -232,11 +242,32 @@ function addRow(){
     <div class="c6"><label>Jenis Part / Barang</label><input class="jn" list="dj" placeholder="mis. Bearing, Seal, Belt"></div>
     <div class="c12"><label>Ukuran / Spesifikasi</label><input class="sp" list="ds" placeholder="mis. 6205 ZZ, 25 x 52 mm, merk SKF / panjang 2 inch / 20 liter"></div>
     <div class="c3"><label>Jumlah</label><input class="j" type="number" min="1" value="1"></div>
-    <div class="c3"><label>Satuan</label><input class="s" list="du" value="Pcs" placeholder="mis. Pcs, Unit, Kg"></div>
+    <div class="c3"><label>Satuan</label><select class="s"><option value="">Pilih satuan...</option></select><input class="s-custom" type="text" placeholder="Ketik satuan baru" style="display:none;margin-top:6px"></div>
     <div class="c3"><label>Harga Satuan (Rp)</label><input class="h" type="number" min="0" step="any" inputmode="decimal" placeholder="isi bila sudah diketahui"></div>
     <div class="c3"><label>Total (Rp)</label><input class="tt" readonly tabindex="-1"></div>
     <div class="c12"><label>Keterangan (peruntukan)</label><input class="k" list="dk" placeholder="u/ ..."></div>
   </div>`;
+  const satuanSel = r.querySelector(".s");
+  const satuanCustom = r.querySelector(".s-custom");
+  daftarSatuan.forEach(v => satuanSel.add(new Option(v, v)));
+  satuanSel.add(new Option("＋ Tambah satuan baru...", "__baru__"));
+  satuanSel.value = "Pcs";
+  satuanSel.addEventListener("change", () => {
+    if (satuanSel.value === "__baru__") {
+      satuanCustom.style.display = "block";
+      satuanCustom.focus();
+    } else {
+      satuanCustom.style.display = "none";
+      satuanCustom.value = "";
+    }
+  });
+  satuanCustom.addEventListener("change", () => {
+    const v = satuanCustom.value.trim();
+    if (!v) return;
+    tambahOpsi("satuan", v);
+    satuanSel.value = v;
+    satuanCustom.style.display = "none";
+  });
   r.querySelector(".x").onclick=()=>{r.remove();nomori();hitung();};
   r.querySelector(".n").addEventListener("input",e=>{
     const m=KATALOG[e.target.value];
@@ -246,7 +277,7 @@ function addRow(){
     }
   });
   r.addEventListener("input",hitung);
-  [[".n","nama"],[".jn","jenis"],[".sp","spek"],[".s","satuan"],[".k","ket"]].forEach(([sel,kat])=>{
+  [[".n","nama"],[".jn","jenis"],[".sp","spek"],[".k","ket"]].forEach(([sel,kat])=>{
     const el=r.querySelector(sel);
     el.addEventListener("change",()=>tambahOpsi(kat,el.value));
   });
@@ -261,7 +292,7 @@ async function kirim(){
     jenis:r.querySelector(".jn").value.trim(),
     spek:r.querySelector(".sp").value.trim(),
     jumlah:r.querySelector(".j").value,
-    satuan:r.querySelector(".s").value,
+    satuan:(r.querySelector(".s-custom").value.trim() || r.querySelector(".s").value),
     harga:r.querySelector(".h").value,
     ket:r.querySelector(".k").value.trim()
   })).filter(i=>i.nama);
