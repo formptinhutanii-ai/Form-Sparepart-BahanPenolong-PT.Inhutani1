@@ -49,11 +49,14 @@ button:hover{background:#f1f8ea}
 .item-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .no{font-weight:600;color:var(--hijau-tua);font-size:13px}
 .ig{display:grid;grid-template-columns:repeat(12,1fr);gap:10px}
-.c3{grid-column:span 3}.c6{grid-column:span 6}.c12{grid-column:span 12}
+.c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c12{grid-column:span 12}
+select:disabled{background:#f1f5ee;color:var(--teks);opacity:1;cursor:not-allowed}
+.mk{color:var(--hijau-tua);min-height:0}
+.mk:empty{display:none}
 .tt{background:#f1f5ee;font-weight:600}
 .tot{margin-top:12px;text-align:right;font-size:15px}
 .tot b{color:var(--hijau-tua);font-size:17px}
-@media(max-width:640px){.c3{grid-column:span 6}.c6{grid-column:span 12}}
+@media(max-width:640px){.c3{grid-column:span 6}.c6{grid-column:span 12}.c4,.c5,.kd-wrap{grid-column:span 12}}
 </style>
 </head>
 <body>
@@ -75,15 +78,12 @@ button:hover{background:#f1f8ea}
     <div><label>Nama Pemohon</label><input id="nama" placeholder="Nama"></div>
     <div><label>Bagian/Divisi</label><select id="div"><option value="">Pilih...</option></select>
       </div>
-    <div><label>Tanggal Barang Dibutuhkan</label><input type="date" id="tbutuh">
-      <div class="hint">Dipakai untuk menentukan prioritas pembelian.</div></div>
-    <div class="full"><label>Alasan / catatan prioritas (opsional)</label>
-      <input id="alasan" list="da" placeholder="Contoh: stok habis, mesin berhenti, untuk perawatan terjadwal"></div>
   </div>
 </div>
 
 <div class="card">
   <h2>Daftar barang</h2>
+  <div class="hint" id="infoMaster" style="margin:-4px 0 10px">Ketik kode atau nama barang, lalu pilih dari daftar. Kode, nama, dan satuan terisi otomatis.</div>
   <div id="items"></div>
   <button type="button" onclick="addRow()">+ Tambah barang</button>
   <div class="tot">Total keseluruhan: <b id="grand">Rp 0</b></div>
@@ -95,6 +95,7 @@ button:hover{background:#f1f8ea}
 </div>
 
 <datalist id="dl"></datalist>
+<datalist id="dkode"></datalist>
 <datalist id="ds"></datalist>
 <datalist id="du"></datalist>
 <datalist id="da"></datalist>
@@ -119,61 +120,6 @@ const DIVISI = [
   "Divisi SDM dan Umum"
 ];
 const SATUAN = ["Pcs","Roll","Unit","Set","Mtr","Ltr","Kg","Dus","Krds","Box","Pack","Pak","Paket","Btl","Botol","Kaleng","Galon","Sak","Lusin","Bungkus","Batang"];
-// Katalog: nama barang -> satuan & keterangan bawaan. Tambah baris sendiri.
-const KATALOG = {
-  "Lem G":{s:"Pcs",k:"u/ Produksi",j:"Lem"},
-  "Lem CA N Bond":{s:"Pcs",k:"u/ Produksi",j:"Lem"},
-  "Plastik Film":{s:"Roll",k:"u/ Packing",j:"Packing"},
-  "Straping Band":{s:"Roll",k:"u/ Packing",j:"Packing"},
-  "Straping Band Kuning":{s:"Roll",k:"u/ Packing",j:"Packing"},
-  "Tali Straping Bang Kuning Kecil":{s:"Pcs",k:"u/ IK Gresik",j:"Packing"},
-  "Klem Galvanis":{s:"Pcs",k:"u/ Packing",j:"Klem / Fitting"},
-  "Karton Single Face":{s:"Kg",k:"u/ Packing",j:"Packing"},
-  "Plastik Siku (Corner)":{s:"Kg",k:"u/ Packing",j:"Packing"},
-  "Paku 2\"":{s:"Kg",k:"u/ Packing",j:"Paku"},
-  "Van Belt":{s:"Pcs",k:"u/ Mesin Sander",j:"Belt"},
-  "Variable Speed Belt":{s:"Pcs",k:"u/ Mesin Moulding IK",j:"Belt"},
-  "Bearing":{s:"Pcs",k:"u/ Mesin Moulding",j:"Bearing"},
-  "Oil Seal":{s:"Pcs",k:"u/ FD 35/04",j:"Seal"},
-  "Seal Forklift":{s:"Pcs",k:"u/ Forklift FD 03",j:"Seal"},
-  "Baut":{s:"Pcs",k:"u/ FD 35/04",j:"Baut dan Mur"},
-  "Mur Baut":{s:"Pcs",k:"u/ Produksi",j:"Baut dan Mur"},
-  "Thiner B":{s:"Ltr",k:"u/ Umum",j:"Thinner / Cat"},
-  "Kuas 3\"":{s:"Pcs",k:"u/ Umum",j:"Alat Bantu"},
-  "Cleaning AC":{s:"Unit",k:"u/ Kantor Atas",j:"Jasa Perawatan"},
-  "Tambah Freon":{s:"Unit",k:"u/ Kantor Atas",j:"Jasa Perawatan"},
-  "Pipa AC":{s:"Mtr",k:"u/ Kantor Atas",j:"Pipa"},
-  "Masker":{s:"Box",k:"u/ Produksi",j:"APD"},
-  "Sarung Tangan":{s:"Lusin",k:"u/ Produksi",j:"APD"},
-  "Krayon":{s:"Pack",k:"u/ Produksi",j:"Alat Tulis"},
-  "Meteran 5 Mtr":{s:"Pcs",k:"u/ Produksi",j:"Alat Kerja"},
-  "Kalsium":{s:"Sak",k:"u/ Produksi",j:"Bahan Kimia"},
-  "Kain Majun":{s:"Kg",k:"u/ Produksi",j:"Kebersihan"},
-  "Skun 50-10":{s:"Pcs",k:"u/ Blower Produksi",j:"Elektrikal"},
-  "Inlite LED Capsule 50 W":{s:"Pcs",k:"u/ Kantor",j:"Elektrikal"},
-  "Fitting Besi E-27":{s:"Pcs",k:"u/ Kantor",j:"Elektrikal"},
-  "Philips Ecofit Batten 16 W":{s:"Pcs",k:"u/ Kantor",j:"Elektrikal"},
-  "Broco Fitting Plavon":{s:"Pcs",k:"u/ Produksi",j:"Elektrikal"},
-  "Amplas":{s:"Mtr",k:"u/ Kantor",j:"Alat Bantu"},
-  "Kertas A4":{s:"Krds",k:"u/ Kantor Atas",j:"ATK"},
-  "PI Bond 3436":{s:"Pcs",k:"u/ Gudang",j:"Lem"},
-  "WD 40":{s:"Pcs",k:"u/ Pengasahan",j:"Pelumas / Oli"},
-  "Water Coolant":{s:"Ltr",k:"u/ Pengasahan",j:"Pendingin"},
-  "Minyak Rem Prestone":{s:"Btl",k:"u/ Forklift FD 35/03",j:"Pelumas / Oli"},
-  "Tambal Ban":{s:"Pcs",k:"u/ Forklift FD 35/04",j:"Jasa Perawatan"},
-  "Bongkar Pasang Ban":{s:"Pcs",k:"u/ Forklift FD 03",j:"Jasa Perawatan"},
-  "Selang":{s:"Mtr",k:"u/ KD",j:"Selang"},
-  "Klem Selang":{s:"Pcs",k:"u/ KD",j:"Klem / Fitting"},
-  "Asitelin":{s:"Botol",k:"u/ Maintenance",j:"Gas"},
-  "Oksigen":{s:"Botol",k:"u/ Maintenance",j:"Gas"},
-  "Olie Turalik 43":{s:"Ltr",k:"u/ Perawatan",j:"Pelumas / Oli"},
-  "Rewinding Dinamo 3 Kw":{s:"Pcs",k:"u/ KD",j:"Jasa Perawatan"},
-  "Jarum MC Bollmann":{s:"Pcs",k:"u/ KD",j:"Mekanik"},
-  "Timer Theben":{s:"Pcs",k:"u/ KD",j:"Elektrikal"},
-  "Kontaktor":{s:"Pcs",k:"u/ Mesin GF",j:"Elektrikal"},
-  "Bishilite # 12 G":{s:"Pcs",k:"u/ IK"},
-  "Dempul":{s:"Pak",k:"u/ Produksi",j:"Dempul"}
-};
 // =========================
 const $=id=>document.getElementById(id);
 const LIST_IDS = {nama:"dl", jenis:"dj", spek:"ds", satuan:"du", ket:"dk", alasan:"da"};
@@ -182,6 +128,7 @@ const daftarSatuan = new Set(SATUAN);
 function tambahOpsi(kategori, nilai) {
   const v = String(nilai || "").trim();
   const id = LIST_IDS[kategori];
+  if (kategori === "nama") return; // nama hanya dari data master
   if (!v || !id || opsiLokal[kategori].has(v.toLowerCase())) return;
   opsiLokal[kategori].add(v.toLowerCase());
   const opt = document.createElement("option");
@@ -210,16 +157,121 @@ function muatOpsi() {
 DIVISI.forEach(d=>$("div").add(new Option(d,d)));
 SATUAN.forEach(v => tambahOpsi("satuan", v));
 muatOpsi();
-pasangPencatatOpsi($("alasan"), "alasan");
 function pasangPencatatOpsi(el, kategori) {
   if (!el) return;
   el.addEventListener("change", () => tambahOpsi(kategori, el.value));
 }
-$("dl").innerHTML=Object.keys(KATALOG).map(n=>`<option value="${n.replace(/"/g,"&quot;")}">`).join("");
+// ====== DATA MASTER BARANG (sheet MASTER BARANG) ======
+// Cadangan bila spreadsheet belum bisa dibaca. Format: [kode, nama, unit]
+const MASTER_CADANGAN = [
+["GRS-G-01", "SOLAR", "Liter"],
+["GRS-G-03-01", "OLIE MEDITRAN", "Liter"],
+["GRS-G-03-02", "OLIE TURALIK", "Liter"],
+["GRS-G-03-03", "OLIE ENERGOL", "Liter"],
+["GRS-G-03-04", "OLIE RORED", "Liter"],
+["GRS-G-04-01", "LEM PC 3436 E", "Kg"],
+["GRS-G-04-02", "LEM PI BOND 3100", "Kg"],
+["GRS-G-04-03", "HARDENER H-7", "Kg"],
+["GRS-G-04-04", "LEM HANKEL SL2014", "Kg"],
+["GRS-G-04-05", "HARDINER CAT 072-7357M", "Kg"],
+["GRS-G-04-06", "LEM AQUANCE SL 470", "Kg"],
+["GRS-G-04-07", "LEM PI BOND 3761A", "Kg"],
+["GRS-G-04-08", "HARDENER H-50", "Kg"],
+["GRS-G-06-01", "PLAT BAND EIZER", "Kg"],
+["GRS-G-06-08", "KARTON BOX 1230 X 220 X 155", "Pcs"],
+["GRS-G-06-09", "KARTON BOX 1030 X 220 X 190", "Pcs"],
+["GRS-G-06-10", "KARTON BOX 2120 X 155 X 165", "Pcs"],
+["GRS-G-06-2", "STRAPING BAND", "ROLL"],
+["GRS-G-06-3", "KLEM GALVANIS", "Pcs"],
+["GRS-G-06-4", "PAKU 2\"", "Kg"],
+["GRS-G-06-4 A", "PAKU 2 1/2\"", "Kg"],
+["GRS-G-06-5", "ISOLASI GOLD", "Pcs"],
+["GRS-G-06-5A", "ISOLASI NAICHI", "Pcs"],
+["GRS-G-06-6", "KARTON SINGLE FACE", "Kg"],
+["GRS-G-06-7", "PLASTIK", "ROLL"],
+["GRS-G-06-8", "PLASTIK FILM", "ROLL"],
+["GRS-G-08-01", "AMPLAS G 60/1330 X 2515", "BELT"],
+["GRS-G-08-02", "AMPLAS G 100/1330 X 2515", "BELT"],
+["GRS-G-08-03", "AMPLAS G 120/1330 X 2515", "BELT"],
+["GRS-G-08-04", "AMPLAS G 120/230 X 3520", "BELT"],
+["GRS-G-08-05", "AMPLAS G 120/150 X 800", "BELT"],
+["GRS-G-08-06", "AMPLAS G 180/1330 X 2515", "BELT"],
+["GRS-G-08-07", "AMPLAS G 240/1330 X 2515", "BELT"],
+["GRS-G-08-08", "AMPLAS G 40/1330 X 2515", "BELT"],
+["GRS-G-08-09", "AMPLAS G 120/200 X 3520", "BELT"],
+["GRS-G-08-1", "MASKER", "LUSIN"],
+["GRS-G-08-10", "AMPLAS G 120/0200 X 3540", "BELT"],
+["GRS-G-08-11", "AMPLAS G 150/0160 X 1895", "BELT"],
+["GRS-G-08-2", "SARUNG TANGAN", "LUSIN"],
+["GRS-G-12", "KERTAS KRAF 120 CM", "Kg"],
+["GRS-G-12-01", "POLYSEL", "ROLL"],
+["GRS-G-15", "CORNER", "Kg"],
+["GRS-G.13", "PLASTIK 0,003 X 60 X 50", "ROLL"],
+["GRS-G.14", "PLASTIK 0,003 X 70 X 25", "ROLL"],
+["GRS-G15", "WRAPPING FILM", "ROLL"]
+];
+const norm=s=>String(s||"").trim().toUpperCase().replace(/\s+/g," ");
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+let MASTER=[], MASTER_KODE={}, MASTER_NAMA={};
+function setMaster(list, dariSheet){
+  MASTER=list; MASTER_KODE={}; MASTER_NAMA={};
+  list.forEach(m=>{MASTER_KODE[norm(m.kode)]=m; MASTER_NAMA[norm(m.nama)]=m;});
+  $("dkode").innerHTML=list.map(m=>`<option value="${esc(m.kode)}" label="${esc(m.nama)}">`).join("");
+  $("dl").innerHTML=list.map(m=>`<option value="${esc(m.nama)}" label="${esc(m.kode)}">`).join("");
+  $("infoMaster").textContent="Ketik kode atau nama barang, lalu pilih dari daftar. Kode, nama, dan satuan terisi otomatis. Data master: "+list.length+" barang ("+(dariSheet?"dari spreadsheet":"bawaan")+").";
+}
+function muatMaster(){
+  const cb="terimaMaster";
+  window[cb]=d=>{ if(Array.isArray(d)&&d.length) setMaster(d,true); delete window[cb]; };
+  const sc=document.createElement("script");
+  sc.src=SCRIPT_URL+"?action=master&callback="+cb;
+  sc.onerror=()=>{ delete window[cb]; };
+  document.head.appendChild(sc);
+}
+function setSatuan(r,unit){
+  if(!unit) return;
+  const sel=r.querySelector(".s");
+  const cari=()=>[...sel.options].find(o=>o.value.toLowerCase()===unit.toLowerCase());
+  let opt=cari();
+  if(!opt){ tambahOpsi("satuan",unit); opt=cari(); }
+  if(opt){ sel.value=opt.value; sel.dispatchEvent(new Event("change")); }
+}
+function isiDariMaster(r,m,sumber){
+  if(sumber!=="kode") r.querySelector(".kd").value=m.kode;
+  if(sumber!=="nama") r.querySelector(".n").value=m.nama;
+  setSatuan(r,m.unit);
+  const dd=r.querySelector(".s"), lk=r.querySelector(".s-lock");
+  lk.value=dd.value||m.unit;
+  dd.style.display="none"; lk.style.display="block";
+  r.dataset.master="1";
+  r.querySelector(".mk").textContent="Terhubung ke data master (satuan otomatis)";
+}
+// Dipanggil saat kolom ditinggalkan: cocokkan teks sebagian ke master.
+function cocokkan(r,dari){
+  const el=r.querySelector(dari==="kode"?".kd":".n");
+  const v=norm(el.value);
+  const tanda=r.querySelector(".mk");
+  if(!v){ return; }
+  const persis=(dari==="kode"?MASTER_KODE:MASTER_NAMA)[v];
+  if(persis){ isiDariMaster(r,persis); return; }
+  const hits=MASTER.filter(m=>norm(m.kode).includes(v)||norm(m.nama).includes(v));
+  if(hits.length===1){ isiDariMaster(r,hits[0]); }
+  else if(hits.length>1){ tanda.textContent=hits.length+" barang cocok, pilih salah satu dari daftar"; }
+  else { tanda.textContent="Tidak ada di data master, satuan dipilih manual"; }
+}
+function lepasMaster(r,dari){
+  if(r.dataset.master!=="1") return;
+  r.dataset.master="0";
+  r.querySelector(".s").style.display="";
+  const lk2=r.querySelector(".s-lock"); lk2.style.display="none"; lk2.value="";
+  r.querySelector(".mk").textContent="";
+  r.querySelector(dari==="nama"?".kd":".n").value="";
+}
+setMaster(MASTER_CADANGAN.map(a=>({kode:a[0],nama:a[1],unit:a[2]})),false);
+muatMaster();
 const now=new Date(),p=n=>String(n).padStart(2,"0");
 const hariIni=`${now.getFullYear()}-${p(now.getMonth()+1)}-${p(now.getDate())}`;
 $("tgl").value=hariIni;
-$("tbutuh").min=hariIni;
 $("jam").value=`${p(now.getHours())}:${p(now.getMinutes())}`;
 
 const rp=n=>"Rp "+Number(n||0).toLocaleString("id-ID");
@@ -238,11 +290,11 @@ function addRow(){
   const r=document.createElement("div");r.className="item";
   r.innerHTML=`<div class="item-h"><span class="no"></span><button type="button" class="x" title="Hapus barang">&#10005;</button></div>
   <div class="ig">
-    <div class="c6"><label>Nama Barang</label><input class="n" list="dl" placeholder="Ketik / pilih barang"></div>
-    <div class="c6"><label>Jenis Part / Barang</label><input class="jn" list="dj" placeholder="mis. Bearing, Seal, Belt"></div>
-    <div class="c12"><label>Ukuran / Spesifikasi</label><input class="sp" list="ds" placeholder="mis. 6205 ZZ, 25 x 52 mm, merk SKF / panjang 2 inch / 20 liter"></div>
+    <div class="c3 kd-wrap"><label>Kode Barang</label><input class="kd" list="dkode" autocomplete="off" placeholder="mis. GRS-G-01"><div class="hint mk"></div></div>
+    <div class="c5"><label>Nama Barang</label><input class="n" list="dl" placeholder="Ketik / pilih barang"></div>
+    <div class="c4"><label>Jenis Part / Barang</label><input class="jn" list="dj" placeholder="mis. Bearing, Seal, Belt"></div>
     <div class="c3"><label>Jumlah</label><input class="j" type="number" min="1" value="1"></div>
-    <div class="c3"><label>Satuan</label><select class="s"><option value="">Pilih satuan...</option></select><input class="s-custom" type="text" placeholder="Ketik satuan baru" style="display:none;margin-top:6px"></div>
+    <div class="c3"><label>Satuan</label><select class="s"><option value="">Pilih satuan...</option></select><input class="s-lock" readonly tabindex="-1" style="display:none;background:#f1f5ee;font-weight:600" title="Satuan otomatis dari data master"><input class="s-custom" type="text" placeholder="Ketik satuan baru" style="display:none;margin-top:6px"></div>
     <div class="c3"><label>Harga Satuan (Rp)</label><input class="h" type="number" min="0" step="any" inputmode="decimal" placeholder="isi bila sudah diketahui"></div>
     <div class="c3"><label>Total (Rp)</label><input class="tt" readonly tabindex="-1"></div>
     <div class="c12"><label>Keterangan (peruntukan)</label><input class="k" list="dk" placeholder="u/ ..."></div>
@@ -270,14 +322,18 @@ function addRow(){
   });
   r.querySelector(".x").onclick=()=>{r.remove();nomori();hitung();};
   r.querySelector(".n").addEventListener("input",e=>{
-    const m=KATALOG[e.target.value];
-    if(m){
-      r.querySelector(".s").value=m.s;r.querySelector(".k").value=m.k;
-      if(m.j)r.querySelector(".jn").value=m.j;
-    }
+    const mm=MASTER_NAMA[norm(e.target.value)];
+    if(mm) isiDariMaster(r,mm,"nama"); else lepasMaster(r,"nama");
+  });
+  r.querySelector(".jn").addEventListener("input",e=>{r.dataset.jenisManual=e.target.value.trim()?"1":"0";});
+  r.querySelector(".kd").addEventListener("change",()=>cocokkan(r,"kode"));
+  r.querySelector(".n").addEventListener("change",()=>cocokkan(r,"nama"));
+  r.querySelector(".kd").addEventListener("input",e=>{
+    const mm=MASTER_KODE[norm(e.target.value)];
+    if(mm) isiDariMaster(r,mm,"kode"); else lepasMaster(r,"kode");
   });
   r.addEventListener("input",hitung);
-  [[".n","nama"],[".jn","jenis"],[".sp","spek"],[".k","ket"]].forEach(([sel,kat])=>{
+  [[".n","nama"],[".jn","jenis"],[".k","ket"]].forEach(([sel,kat])=>{
     const el=r.querySelector(sel);
     el.addEventListener("change",()=>tambahOpsi(kat,el.value));
   });
@@ -288,26 +344,24 @@ addRow();
 async function kirim(){
   const msg=$("msg");msg.style.color="var(--er)";
   const items=[...document.querySelectorAll("#items .item")].map(r=>({
+    kode:r.querySelector(".kd").value.trim(),
     nama:r.querySelector(".n").value.trim(),
     jenis:r.querySelector(".jn").value.trim(),
-    spek:r.querySelector(".sp").value.trim(),
     jumlah:r.querySelector(".j").value,
-    satuan:(r.querySelector(".s-custom").value.trim() || r.querySelector(".s").value),
+    satuan:((r.dataset.master==="1"&&r.querySelector(".s-lock").value) || r.querySelector(".s-custom").value.trim() || r.querySelector(".s").value),
     harga:r.querySelector(".h").value,
     ket:r.querySelector(".k").value.trim()
   })).filter(i=>i.nama);
   const divisi=$("div").value;
   if(!$("nama").value.trim()||!divisi){msg.textContent="Isi nama pemohon dan pilih Bagian/Divisi.";return;}
-  if(!$("tbutuh").value){msg.textContent="Isi tanggal barang dibutuhkan.";return;}
-  if($("tbutuh").value<$("tgl").value){msg.textContent="Tanggal dibutuhkan tidak boleh sebelum tanggal pengajuan.";return;}
   if(!items.length){msg.textContent="Isi minimal satu barang.";return;}
   const data={tanggal:$("tgl").value,jam:$("jam").value,nama:$("nama").value.trim(),divisi:divisi,
-    tbutuh:$("tbutuh").value,alasan:$("alasan").value.trim(),items};
+    items};
   $("kirim").disabled=true;msg.style.color="var(--mu)";msg.textContent="Mengirim...";
   try{
     await fetch(SCRIPT_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain"},body:JSON.stringify(data)});
     msg.style.color="var(--hijau-tua)";msg.textContent="Terkirim \u2714 ("+items.length+" barang)";
-    $("items").innerHTML="";addRow();$("alasan").value="";$("tbutuh").value="";
+    $("items").innerHTML="";addRow();
   }catch(e){msg.style.color="var(--er)";msg.textContent="Gagal mengirim. Cek koneksi internet lalu coba lagi.";}
   $("kirim").disabled=false;
 }
