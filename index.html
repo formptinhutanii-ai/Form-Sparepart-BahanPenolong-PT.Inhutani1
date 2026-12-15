@@ -49,14 +49,14 @@ button:hover{background:#f1f8ea}
 .item-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .no{font-weight:600;color:var(--hijau-tua);font-size:13px}
 .ig{display:grid;grid-template-columns:repeat(12,1fr);gap:10px}
-.c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c12{grid-column:span 12}
+.c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c9{grid-column:span 9}.c12{grid-column:span 12}
 select:disabled{background:#f1f5ee;color:var(--teks);opacity:1;cursor:not-allowed}
 .mk{color:var(--hijau-tua);min-height:0}
 .mk:empty{display:none}
 .tt{background:#f1f5ee;font-weight:600}
 .tot{margin-top:12px;text-align:right;font-size:15px}
 .tot b{color:var(--hijau-tua);font-size:17px}
-@media(max-width:640px){.c3{grid-column:span 6}.c6{grid-column:span 12}.c4,.c5,.kd-wrap{grid-column:span 12}}
+@media(max-width:640px){.c3{grid-column:span 6}.c6{grid-column:span 12}.c4,.c5,.c9,.kd-wrap{grid-column:span 12}}
 </style>
 </head>
 <body>
@@ -291,8 +291,7 @@ function addRow(){
   r.innerHTML=`<div class="item-h"><span class="no"></span><button type="button" class="x" title="Hapus barang">&#10005;</button></div>
   <div class="ig">
     <div class="c3 kd-wrap"><label>Kode Barang</label><input class="kd" list="dkode" autocomplete="off" placeholder="mis. GRS-G-01"><div class="hint mk"></div></div>
-    <div class="c5"><label>Nama Barang</label><input class="n" list="dl" placeholder="Ketik / pilih barang"></div>
-    <div class="c4"><label>Jenis Part / Barang</label><input class="jn" list="dj" placeholder="mis. Bearing, Seal, Belt"></div>
+    <div class="c9"><label>Nama Barang</label><input class="n" list="dl" placeholder="Ketik / pilih barang"></div>
     <div class="c3"><label>Jumlah</label><input class="j" type="number" min="1" value="1"></div>
     <div class="c3"><label>Satuan</label><select class="s"><option value="">Pilih satuan...</option></select><input class="s-lock" readonly tabindex="-1" style="display:none;background:#f1f5ee;font-weight:600" title="Satuan otomatis dari data master"><input class="s-custom" type="text" placeholder="Ketik satuan baru" style="display:none;margin-top:6px"></div>
     <div class="c3"><label>Harga Satuan (Rp)</label><input class="h" type="number" min="0" step="any" inputmode="decimal" placeholder="isi bila sudah diketahui"></div>
@@ -325,7 +324,6 @@ function addRow(){
     const mm=MASTER_NAMA[norm(e.target.value)];
     if(mm) isiDariMaster(r,mm,"nama"); else lepasMaster(r,"nama");
   });
-  r.querySelector(".jn").addEventListener("input",e=>{r.dataset.jenisManual=e.target.value.trim()?"1":"0";});
   r.querySelector(".kd").addEventListener("change",()=>cocokkan(r,"kode"));
   r.querySelector(".n").addEventListener("change",()=>cocokkan(r,"nama"));
   r.querySelector(".kd").addEventListener("input",e=>{
@@ -333,7 +331,7 @@ function addRow(){
     if(mm) isiDariMaster(r,mm,"kode"); else lepasMaster(r,"kode");
   });
   r.addEventListener("input",hitung);
-  [[".n","nama"],[".jn","jenis"],[".k","ket"]].forEach(([sel,kat])=>{
+  [[".n","nama"],[".k","ket"]].forEach(([sel,kat])=>{
     const el=r.querySelector(sel);
     el.addEventListener("change",()=>tambahOpsi(kat,el.value));
   });
@@ -346,7 +344,6 @@ async function kirim(){
   const items=[...document.querySelectorAll("#items .item")].map(r=>({
     kode:r.querySelector(".kd").value.trim(),
     nama:r.querySelector(".n").value.trim(),
-    jenis:r.querySelector(".jn").value.trim(),
     jumlah:r.querySelector(".j").value,
     satuan:((r.dataset.master==="1"&&r.querySelector(".s-lock").value) || r.querySelector(".s-custom").value.trim() || r.querySelector(".s").value),
     harga:r.querySelector(".h").value,
